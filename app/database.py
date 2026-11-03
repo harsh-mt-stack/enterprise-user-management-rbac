@@ -12,4 +12,11 @@ db_user = os.getenv("DB_USER")
 
 def get_connection():
     connection = psycopg.connect(f"dbname={db_name} password={db_password} host={db_host} user={db_user} port={db_port}")
-    return connection
+    try:
+        yield connection
+        connection.commit()
+    except:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()

@@ -1,18 +1,27 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class NewUser(BaseModel):
-    name: str
-    age: int
+    name: str = Field(min_length=2, max_length=50, pattern=r"^([a-zA-Z]+|[a-zA-Z]+ [a-zA-Z]+)$")
+    age: int = Field(gt=0)
+    email: str
+    password: str
+
+class UserToCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=50, pattern=r"^([a-zA-Z]+|[a-zA-Z]+ [a-zA-Z]+)$")
+    age: int = Field(gt=0)
+    email: str
+    password_hash: str
 
 class ExistingUser(BaseModel):
-    name: str
-    age: int
+    name: str = Field(min_length=2, max_length=50, pattern=r"^([a-zA-Z]+|[a-zA-Z]+ [a-zA-Z]+)$")
+    age: int = Field(gt=0)
     active: bool
 
 class UserResponse(BaseModel):
     id: int
-    name: str
+    name: str 
     age: int
+    email: str
     active: bool
 
 class ErrorDetail(BaseModel):

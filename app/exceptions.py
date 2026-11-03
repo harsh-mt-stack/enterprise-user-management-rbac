@@ -4,4 +4,7 @@ class UserActiveError(Exception):
 class UserNotFoundError(Exception):
     pass
 
+class UserEmailAlreadyExistsError(Exception):
+    pass
+
 

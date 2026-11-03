@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from .users import router
-from .exceptions import UserNotFoundError, UserActiveError
+from .exceptions import UserNotFoundError, UserActiveError, UserEmailAlreadyExistsError
 
 app = FastAPI()
 
@@ -25,6 +25,18 @@ def delete_active_user_error(request: Request, exc: UserActiveError):
             "error":{
                 "code": "ACTIVE_USER_DELETION",
                 "message": "Active user cannot be deleted"
+            }
+        }
+    )
+
+@app.exception_handler(UserEmailAlreadyExistsError)
+def user_email_already_exist_error(request: Request, exc: UserEmailAlreadyExistsError):
+    return JSONResponse(
+        status_code=409,
+        content={
+            "error":{
+                "code": "EMAIL_ALREADY_EXISTS",
+                "message": "Email already exists"
             }
         }
     )
