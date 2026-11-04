@@ -1,6 +1,6 @@
 from . import user_repository
-from .exceptions import UserActiveError, UserNotFoundError, UserEmailAlreadyExistsError
-from .schemas import NewUser, ExistingUser, UserToCreate
+from .exceptions import UserActiveError, UserNotFoundError, UserEmailAlreadyExistsError, InvalidEmailPasswordError
+from .schemas import NewUser, ExistingUser, UserToCreate, UserLogin
 from pwdlib import PasswordHash
 import psycopg
 
@@ -40,6 +40,15 @@ def post_user(user: NewUser, connection: psycopg.Connection):
         return user_repository.post_user(new_user, connection)
     except psycopg.errors.UniqueViolation:
         raise UserEmailAlreadyExistsError
+
+def authenticate_user_login(user: UserLogin, connection: psycopg.Connection):
+    row = user_repository.get_user_login(user.email, connection)
+    if row:
+        hashed_password = row["password_hash"]
+        user_id = row["id"]
+        if (password_hash.verify(user.password, hashed_password)):
+            return user_repository.get_user(user_id, connection)
+    raise InvalidEmailPasswordError
 
 def get_message():
     return "Hello from dependency"

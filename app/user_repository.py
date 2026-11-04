@@ -22,6 +22,11 @@ def post_user(new_user: UserToCreate, connection: psycopg.Connection):
         """,(new_user.name, new_user.age, new_user.email, new_user.password_hash)).fetchone()
     return row
 
+def get_user_login(email: str, connection: psycopg.Connection):
+    with connection.cursor(row_factory=dict_row) as cursor:
+        row = cursor.execute("SELECT id, password_hash FROM users WHERE email = %s", (email,)).fetchone()
+    return row
+
 def update_user(user: ExistingUser, id: int, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
         row = cursor.execute("""

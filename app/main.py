@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from .users import router
-from .exceptions import UserNotFoundError, UserActiveError, UserEmailAlreadyExistsError
+from .exceptions import UserNotFoundError, UserActiveError, UserEmailAlreadyExistsError, InvalidEmailPasswordError
 
 app = FastAPI()
 
@@ -37,6 +37,18 @@ def user_email_already_exist_error(request: Request, exc: UserEmailAlreadyExists
             "error":{
                 "code": "EMAIL_ALREADY_EXISTS",
                 "message": "Email already exists"
+            }
+        }
+    )
+
+@app.exception_handler(InvalidEmailPasswordError)
+def invalid_email_password_error(request: Request, exc: InvalidEmailPasswordError):
+    return JSONResponse(
+        status_code=401,
+        content={
+            "error":{
+                "code": "INVALID_EMAIL_OR_PASSWORD",
+                "message": "Email or Password is invalid"
             }
         }
     )

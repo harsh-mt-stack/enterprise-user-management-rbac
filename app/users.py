@@ -3,7 +3,8 @@ from .schemas import (
     ExistingUser,
     NewUser,
     UserResponse,
-    ErrorResponse
+    ErrorResponse,
+    UserLogin,
 )
 from . import user_service
 from .database import get_connection
@@ -29,6 +30,10 @@ def post_user(user: NewUser, connection: psycopg.Connection = Depends(get_connec
     row = user_service.post_user(user, connection)
     return row
 
+@router.post("/auth/login", response_model=UserResponse, responses={401: {"model": ErrorResponse}})
+def authenticate_user_login(user: UserLogin, connection: psycopg.Connection = Depends(get_connection)):
+    return user_service.authenticate_user_login(user, connection)
+
 @router.put("/{id}", response_model=UserResponse, responses={404: {"model": ErrorResponse}})
 def update_user(user: ExistingUser, id: int, connection: psycopg.Connection = Depends(get_connection)):
     return user_service.update_user(user, id, connection)
@@ -37,6 +42,8 @@ def update_user(user: ExistingUser, id: int, connection: psycopg.Connection = De
 def delete_user(id: int, connection: psycopg.Connection = Depends(get_connection)):
     row = user_service.delete_user(id, connection)
     return row
+
+
 
 
     

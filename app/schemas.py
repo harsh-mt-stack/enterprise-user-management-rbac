@@ -24,6 +24,10 @@ class UserResponse(BaseModel):
     email: str
     active: bool
 
+class UserLogin(BaseModel):
+    email: str
+    password: str
+
 class ErrorDetail(BaseModel):
     code: str
     message: str 
