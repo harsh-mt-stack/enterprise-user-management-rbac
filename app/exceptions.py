@@ -9,3 +9,6 @@ class UserEmailAlreadyExistsError(Exception):
 
 class InvalidEmailPasswordError(Exception):
     pass
+
+class InvalidSessionError(Exception):
+    pass

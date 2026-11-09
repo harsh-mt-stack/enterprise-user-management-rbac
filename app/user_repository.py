@@ -2,6 +2,8 @@ from .database import get_connection
 from psycopg.rows import dict_row
 from .schemas import NewUser, ExistingUser, UserToCreate
 import psycopg
+import os
+from datetime import datetime
 
 def get_user(id: int, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
@@ -13,6 +15,21 @@ def get_users(connection: psycopg.Connection):
         rows = cursor.execute("SELECT id, name, age, email, active  FROM users").fetchall()
     return rows
 
+def get_user_login(email: str, connection: psycopg.Connection):
+    with connection.cursor(row_factory=dict_row) as cursor:
+        row = cursor.execute("SELECT id, password_hash FROM users WHERE email = %s", (email,)).fetchone()
+    return row
+
+def get_active_session(session_id: str, connection: psycopg.Connection):
+    with connection.cursor(row_factory=dict_row) as cursor:
+        row = cursor.execute("""
+            SELECT user_id 
+            FROM user_sessions
+            WHERE session_id = %s AND expiry_on > CURRENT_TIMESTAMP
+        """, (session_id,)
+        ).fetchone()
+    return row
+
 def post_user(new_user: UserToCreate, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
         row = cursor.execute("""
@@ -22,9 +39,13 @@ def post_user(new_user: UserToCreate, connection: psycopg.Connection):
         """,(new_user.name, new_user.age, new_user.email, new_user.password_hash)).fetchone()
     return row
 
-def get_user_login(email: str, connection: psycopg.Connection):
+def create_session(user_id: int, session_id: str, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
-        row = cursor.execute("SELECT id, password_hash FROM users WHERE email = %s", (email,)).fetchone()
+        row = cursor.execute("""
+            INSERT INTO user_sessions(user_id, session_id)
+            VALUES(%s,%s)
+            RETURNING *
+    """, (user_id, session_id)).fetchone()
     return row
 
 def update_user(user: ExistingUser, id: int, connection: psycopg.Connection):
@@ -44,4 +65,13 @@ def delete_user(id: int, connection: psycopg.Connection):
             WHERE id = %s
             RETURNING *
         """, (id,)).fetchone()
+    return row
+
+def delete_user_session(session_id: str|None, connection: psycopg.Connection):
+    with connection.cursor(row_factory=dict_row) as cursor:
+        row = cursor.execute("""
+            DELETE FROM user_sessions 
+            WHERE session_id = %s
+            RETURNING *
+        """, (session_id,)).fetchone()
     return row

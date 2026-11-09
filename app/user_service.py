@@ -1,8 +1,10 @@
 from . import user_repository
-from .exceptions import UserActiveError, UserNotFoundError, UserEmailAlreadyExistsError, InvalidEmailPasswordError
+from .exceptions import UserActiveError, UserNotFoundError, UserEmailAlreadyExistsError, InvalidEmailPasswordError, InvalidSessionError
 from .schemas import NewUser, ExistingUser, UserToCreate, UserLogin
 from pwdlib import PasswordHash
 import psycopg
+import secrets
+from fastapi import HTTPException
 
 password_hash = PasswordHash.recommended()
 
@@ -47,8 +49,22 @@ def authenticate_user_login(user: UserLogin, connection: psycopg.Connection):
         hashed_password = row["password_hash"]
         user_id = row["id"]
         if (password_hash.verify(user.password, hashed_password)):
-            return user_repository.get_user(user_id, connection)
+            session_id = secrets.token_urlsafe(32)
+            return user_repository.create_session(user_id, session_id, connection) 
     raise InvalidEmailPasswordError
+
+def user_logout(session_id: str|None, connection: psycopg.Connection):
+    user_repository.delete_user_session(session_id, connection)
+    return {
+        "message": "Logout successful"
+    }
+    
+def check_active_session(session_id: str|None, connection: psycopg.Connection):
+    row = user_repository.get_active_session(session_id, connection)
+    if row:
+        user_id = row["user_id"]
+        return user_repository.get_user(user_id, connection)
+    raise InvalidSessionError
 
 def get_message():
     return "Hello from dependency"

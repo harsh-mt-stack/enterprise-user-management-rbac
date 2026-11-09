@@ -1,9 +1,21 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from .users import router
-from .exceptions import UserNotFoundError, UserActiveError, UserEmailAlreadyExistsError, InvalidEmailPasswordError
+from .exceptions import UserNotFoundError, UserActiveError, UserEmailAlreadyExistsError, InvalidEmailPasswordError, InvalidSessionError
 
 app = FastAPI()
+
+@app.exception_handler(Exception)
+def general_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": {
+                "code": "INTERNAL_SERVER_ERROR",
+                "message": "Internal Server Error"
+            }
+        }
+    )
 
 @app.exception_handler(UserNotFoundError)
 def user_not_found_error(request: Request, exc: UserNotFoundError):
@@ -49,6 +61,18 @@ def invalid_email_password_error(request: Request, exc: InvalidEmailPasswordErro
             "error":{
                 "code": "INVALID_EMAIL_OR_PASSWORD",
                 "message": "Email or Password is invalid"
+            }
+        }
+    )
+
+@app.exception_handler(InvalidSessionError)
+def invalid_session_error(request: Request, exc: InvalidSessionError):
+    return JSONResponse(
+        status_code=401,
+        content={
+            "error":{
+                "code": "INVALID_SESSION_ERROR",
+                "message": "Invalid Session"
             }
         }
     )
