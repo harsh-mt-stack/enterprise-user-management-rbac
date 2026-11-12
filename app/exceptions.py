@@ -12,3 +12,6 @@ class InvalidEmailPasswordError(Exception):
 
 class InvalidSessionError(Exception):
     pass
+
+class UserPermissionDeniedError(Exception):
+    pass

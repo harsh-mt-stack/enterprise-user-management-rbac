@@ -18,3 +18,32 @@ CREATE TABLE IF NOT EXISTS user_sessions (
         ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS roles (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name TEXT UNIQUE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS permissions (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name TEXT UNIQUE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS users_roles (
+    user_id INTEGER NOT NULL,
+    role_id INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (role_id) REFERENCES roles(id)
+        ON DELETE CASCADE,
+    PRIMARY KEY(user_id, role_id)
+);
+
+CREATE TABLE IF NOT EXISTS roles_permissions (
+    role_id INTEGER NOT NULL,
+    permission_id INTEGER NOT NULL,
+    FOREIGN KEY (role_id) REFERENCES roles(id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (permission_id) REFERENCES permissions(id)
+        ON DELETE CASCADE,
+    PRIMARY KEY(role_id, permission_id)
+);

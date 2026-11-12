@@ -1,7 +1,8 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from .users import router
-from .exceptions import UserNotFoundError, UserActiveError, UserEmailAlreadyExistsError, InvalidEmailPasswordError, InvalidSessionError
+from .exceptions import (UserNotFoundError, UserActiveError, UserEmailAlreadyExistsError, 
+    InvalidEmailPasswordError, InvalidSessionError, UserPermissionDeniedError)
 
 app = FastAPI()
 
@@ -73,6 +74,18 @@ def invalid_session_error(request: Request, exc: InvalidSessionError):
             "error":{
                 "code": "INVALID_SESSION_ERROR",
                 "message": "Invalid Session"
+            }
+        }
+    )
+
+@app.exception_handler(UserPermissionDeniedError)
+def user_permission_denied_error(request: Request, exc: UserPermissionDeniedError):
+    return JSONResponse(
+        status_code=403,
+        content={
+            "error":{
+                "code": "USER_PERMISSION_DENIED",
+                "message": "You do not have permission to access this resource."
             }
         }
     )

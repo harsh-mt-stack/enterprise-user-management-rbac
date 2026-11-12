@@ -10,7 +10,7 @@ from .schemas import (
 )
 from . import user_service
 from .database import get_connection
-from .user_authentication import validate_user_session
+from .user_authentication import validate_user_session, validate_user_permission
 import psycopg
 
 router =  APIRouter(prefix="/users")
@@ -31,11 +31,15 @@ def check_active_session(current_user = Depends(validate_user_session)):
 def get_user_profile(current_user = Depends(validate_user_session)):
     return current_user
 
-@router.get("/{id}", response_model=UserResponse, responses={404: {"model": ErrorResponse}})
-def get_user(id: int, connection: psycopg.Connection = Depends(get_connection)):
-    return user_service.get_user(id, connection)
+@router.get("/{id}", response_model=UserResponse, responses={404: {"model": ErrorResponse}, 403: {"model": ErrorResponse}})
+def get_user(
+    id: int, 
+    current_user = Depends(validate_user_permission), 
+    connection: psycopg.Connection = Depends(get_connection, scope="function")):
 
-@router.post("/", response_model=UserResponse, responses={409: {"model": ErrorResponse}})
+    return user_service.get_user(id, connection, current_user)
+
+@router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED, responses={409: {"model": ErrorResponse}})
 def post_user(user: NewUser, connection: psycopg.Connection = Depends(get_connection)):
     row = user_service.post_user(user, connection)
     return row

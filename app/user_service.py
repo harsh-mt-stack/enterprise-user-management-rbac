@@ -1,5 +1,6 @@
 from . import user_repository
-from .exceptions import UserActiveError, UserNotFoundError, UserEmailAlreadyExistsError, InvalidEmailPasswordError, InvalidSessionError
+from .exceptions import (UserActiveError, UserNotFoundError, UserEmailAlreadyExistsError, 
+InvalidEmailPasswordError, InvalidSessionError, UserPermissionDeniedError)
 from .schemas import NewUser, ExistingUser, UserToCreate, UserLogin
 from pwdlib import PasswordHash
 import psycopg
@@ -8,12 +9,26 @@ from fastapi import HTTPException
 
 password_hash = PasswordHash.recommended()
 
-def get_user(id: int, connection: psycopg.Connection):
-    row = user_repository.get_user(id, connection)
-    if row:
-        return row
-    else:
+def get_user(id: int, connection: psycopg.Connection, current_user):
+    
+    user_id = current_user["user_id"]
+    user_permissions = current_user["permissions"]
+
+    if "view_own_profile" in user_permissions:
+        if user_id == id:
+            row = user_repository.get_user(id, connection)
+            if row:
+                return row
+            raise UserNotFoundError
+
+    if "view_all_users_profile" in user_permissions:
+        row = user_repository.get_user(id, connection)
+        if row:
+            return row
         raise UserNotFoundError
+    
+    raise UserPermissionDeniedError
+
 
 def delete_user(id: int, connection: psycopg.Connection):
     row = get_user(id, connection)
@@ -39,7 +54,10 @@ def post_user(user: NewUser, connection: psycopg.Connection):
         password_hash=hashed
     )
     try:
-        return user_repository.post_user(new_user, connection)
+        created_user = user_repository.post_user(new_user, connection)
+        user_id = created_user["id"]
+        user_repository.create_user_role(user_id, 1, connection)
+        return {"id": user_id, "name": user.name, "age": user.age, "email": user.email, "active": created_user["active"], "role": "user"}
     except psycopg.errors.UniqueViolation:
         raise UserEmailAlreadyExistsError
 

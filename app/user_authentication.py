@@ -1,5 +1,6 @@
 import psycopg
 from . import user_service
+from . import user_repository
 from fastapi import Depends, Cookie
 from .database import get_connection
 from .exceptions import InvalidSessionError
@@ -11,5 +12,16 @@ def validate_user_session(
     return user_service.check_active_session(session_id, connection)
    
     
+def validate_user_permission(
+        current_user = Depends(validate_user_session), 
+        connection: psycopg.Connection = Depends(get_connection, scope="function")):
+
+    user_id = current_user["id"]
+    rows = user_repository.get_user_permissions(user_id, connection)
+    user_permissions = []
+    for row in rows:
+        user_permissions.append(row["permissions"])
+
+    return {"user_id": user_id, "permissions": user_permissions}
 
 

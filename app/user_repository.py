@@ -30,6 +30,30 @@ def get_active_session(session_id: str, connection: psycopg.Connection):
         ).fetchone()
     return row
 
+def get_user_role(user_id: int, connection: psycopg.Connection):
+    with connection.cursor(row_factory=dict_row) as cursor:
+        rows = cursor.execute("""
+            SELECT roles.name 
+            FROM roles 
+            INNER JOIN users_roles
+                ON roles.id = users_roles.role_id
+            WHERE users_roles.user_id = %s
+            """, (user_id,)).fetchall()
+    return rows
+
+def get_user_permissions(user_id: int, connection: psycopg.Connection):
+    with connection.cursor(row_factory=dict_row) as cursor:
+        rows = cursor.execute("""
+            SELECT DISTINCT permissions.name AS permissions
+            FROM permissions
+            INNER JOIN roles_permissions
+                ON permissions.id = roles_permissions.permission_id
+            INNER JOIN users_roles
+                ON users_roles.role_id = roles_permissions.role_id
+            WHERE users_roles.user_id = %s
+        """, (user_id,)).fetchall()
+    return rows
+
 def post_user(new_user: UserToCreate, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
         row = cursor.execute("""
@@ -47,6 +71,16 @@ def create_session(user_id: int, session_id: str, connection: psycopg.Connection
             RETURNING *
     """, (user_id, session_id)).fetchone()
     return row
+
+def create_user_role(user_id: int, role_id: int, connection: psycopg.Connection):
+    with connection.cursor(row_factory=dict_row) as cursor:
+        row = cursor.execute("""
+            INSERT INTO users_roles
+            VALUES(%s,%s)
+            RETURNING *
+    """, (user_id, role_id)).fetchone()
+    return row
+
 
 def update_user(user: ExistingUser, id: int, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
