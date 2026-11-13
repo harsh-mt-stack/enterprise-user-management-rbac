@@ -1,4 +1,4 @@
-class UserActiveError(Exception):
+class ActiveUserDeletionError(Exception):
     pass
 
 class UserNotFoundError(Exception):
@@ -14,4 +14,16 @@ class InvalidSessionError(Exception):
     pass
 
 class UserPermissionDeniedError(Exception):
+    pass
+
+class UserRoleAlreadyExistsError(Exception):
+    pass
+
+class UserRoleDoesNotExistError(Exception):
+    pass
+
+class LastAdminRoleDeletionError(Exception):
+    pass
+
+class LastUserRoleDeletionError(Exception):
     pass

@@ -1,8 +1,9 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from .users import router
-from .exceptions import (UserNotFoundError, UserActiveError, UserEmailAlreadyExistsError, 
-    InvalidEmailPasswordError, InvalidSessionError, UserPermissionDeniedError)
+from .exceptions import (UserNotFoundError, ActiveUserDeletionError, UserEmailAlreadyExistsError, 
+    InvalidEmailPasswordError, InvalidSessionError, UserPermissionDeniedError, UserRoleAlreadyExistsError,
+    UserRoleDoesNotExistError, LastAdminRoleDeletionError, LastUserRoleDeletionError)
 
 app = FastAPI()
 
@@ -30,8 +31,8 @@ def user_not_found_error(request: Request, exc: UserNotFoundError):
         }
     )
 
-@app.exception_handler(UserActiveError)
-def delete_active_user_error(request: Request, exc: UserActiveError):
+@app.exception_handler(ActiveUserDeletionError)
+def delete_active_user_error(request: Request, exc: ActiveUserDeletionError):
     return JSONResponse(
         status_code=422,
         content={
@@ -86,6 +87,54 @@ def user_permission_denied_error(request: Request, exc: UserPermissionDeniedErro
             "error":{
                 "code": "USER_PERMISSION_DENIED",
                 "message": "You do not have permission to access this resource."
+            }
+        }
+    )
+
+@app.exception_handler(UserRoleAlreadyExistsError)
+def user_role_already_exists_error(request: Request, exc: UserRoleAlreadyExistsError):
+    return JSONResponse(
+        status_code=409,
+        content={
+            "error":{
+                "code": "USER_ROLE_ALREADY_EXISTS",
+                "message": "Requested user role already exists for the user"
+            }
+        }
+    )
+
+@app.exception_handler(UserRoleDoesNotExistError)
+def user_role_already_exists_error(request: Request, exc: UserRoleDoesNotExistError):
+    return JSONResponse(
+        status_code=404,
+        content={
+            "error":{
+                "code": "USER_ROLE_DOES_NOT_EXIST",
+                "message": "Requested user role to be deleted does not exist for the user"
+            }
+        }
+    )
+
+@app.exception_handler(LastAdminRoleDeletionError)
+def user_role_already_exists_error(request: Request, exc: LastAdminRoleDeletionError):
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error":{
+                "code": "LAST_ADMIN_ROLE_DELETION",
+                "message": "Last admin user remaining cannot be deleted"
+            }
+        }
+    )
+
+@app.exception_handler(LastUserRoleDeletionError)
+def user_role_already_exists_error(request: Request, exc: LastUserRoleDeletionError):
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error":{
+                "code": "LAST_USER_ROLE_DELETION",
+                "message": "Last remaining user role cannot be deleted"
             }
         }
     )

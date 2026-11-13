@@ -1,20 +1,20 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, EmailStr
 from datetime import datetime
 
 class NewUser(BaseModel):
-    name: str = Field(min_length=2, max_length=50, pattern=r"^([a-zA-Z]+|[a-zA-Z]+ [a-zA-Z]+)$")
+    name: str = Field(min_length=2, max_length=50, pattern=r"^[\p{L}]+(?:[ '-][\p{L}]+)*$")
     age: int = Field(gt=0)
-    email: str
+    email: EmailStr
     password: str
 
 class UserToCreate(BaseModel):
-    name: str = Field(min_length=2, max_length=50, pattern=r"^([a-zA-Z]+|[a-zA-Z]+ [a-zA-Z]+)$")
+    name: str = Field(min_length=2, max_length=50, pattern=r"^[\p{L}]+(?:[ '-][\p{L}]+)*$")
     age: int = Field(gt=0)
-    email: str
+    email: EmailStr
     password_hash: str
 
 class ExistingUser(BaseModel):
-    name: str = Field(min_length=2, max_length=50, pattern=r"^([a-zA-Z]+|[a-zA-Z]+ [a-zA-Z]+)$")
+    name: str = Field(min_length=2, max_length=50, pattern=r"^[\p{L}]+(?:[ '-][\p{L}]+)*$")
     age: int = Field(gt=0)
     active: bool
 
@@ -26,7 +26,7 @@ class UserResponse(BaseModel):
     active: bool
 
 class UserLogin(BaseModel):
-    email: str
+    email: EmailStr
     password: str
 
 class UserLogout(BaseModel):
@@ -37,6 +37,11 @@ class UserSessionResponse(BaseModel):
     user_id: int
     created_on: datetime
     expiry_on: datetime
+
+class UserRole(BaseModel):
+    id: int
+    role: str = Field(pattern=r"^(admin|support_agent|user)$")
+    operation: str = Field(pattern=r"^(add|delete)$")
 
 class ErrorDetail(BaseModel):
     code: str

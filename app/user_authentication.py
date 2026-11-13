@@ -19,9 +19,11 @@ def validate_user_permission(
     user_id = current_user["id"]
     rows = user_repository.get_user_permissions(user_id, connection)
     user_permissions = []
+    user_roles = []
     for row in rows:
         user_permissions.append(row["permissions"])
+        user_roles.append(row["roles"])
 
-    return {"user_id": user_id, "permissions": user_permissions}
+    return {"user_id": user_id, "roles": user_roles, "permissions": user_permissions}
 
 

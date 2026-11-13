@@ -12,7 +12,7 @@ def get_user(id: int, connection: psycopg.Connection):
 
 def get_users(connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
-        rows = cursor.execute("SELECT id, name, age, email, active  FROM users").fetchall()
+        rows = cursor.execute("SELECT id, name, age, email, active FROM users").fetchall()
     return rows
 
 def get_user_login(email: str, connection: psycopg.Connection):
@@ -25,7 +25,7 @@ def get_active_session(session_id: str, connection: psycopg.Connection):
         row = cursor.execute("""
             SELECT user_id 
             FROM user_sessions
-            WHERE session_id = %s AND expiry_on > CURRENT_TIMESTAMP
+            WHERE session_id = %s AND expiry_on > CURRENT_TIMESTAMP AND deactivated_on IS NULL
         """, (session_id,)
         ).fetchone()
     return row
@@ -44,15 +44,33 @@ def get_user_role(user_id: int, connection: psycopg.Connection):
 def get_user_permissions(user_id: int, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
         rows = cursor.execute("""
-            SELECT DISTINCT permissions.name AS permissions
+            SELECT DISTINCT permissions.name AS permissions, roles.name AS roles
             FROM permissions
             INNER JOIN roles_permissions
                 ON permissions.id = roles_permissions.permission_id
             INNER JOIN users_roles
                 ON users_roles.role_id = roles_permissions.role_id
+            INNER JOIN roles
+                ON roles.id = users_roles.role_id
             WHERE users_roles.user_id = %s
         """, (user_id,)).fetchall()
     return rows
+
+def get_count_admin_role(connection: psycopg.Connection):
+    with connection.cursor(row_factory=dict_row) as cursor:
+        rows = cursor.execute("""
+        SELECT COUNT(*) AS admin 
+        FROM users_roles
+        INNER JOIN roles
+            ON users_roles.role_id = roles.id 
+        WHERE roles.name = 'admin'
+        """).fetchone()
+    return rows
+
+def get_role_id(role: str, connection: psycopg.Connection):
+    with connection.cursor(row_factory=dict_row) as cursor:
+        row = cursor.execute("SELECT id AS role_id FROM roles WHERE name = %s", (role,)).fetchone()
+    return row
 
 def post_user(new_user: UserToCreate, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
@@ -75,12 +93,11 @@ def create_session(user_id: int, session_id: str, connection: psycopg.Connection
 def create_user_role(user_id: int, role_id: int, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
         row = cursor.execute("""
-            INSERT INTO users_roles
+            INSERT INTO users_roles(user_id, role_id)
             VALUES(%s,%s)
             RETURNING *
     """, (user_id, role_id)).fetchone()
     return row
-
 
 def update_user(user: ExistingUser, id: int, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
@@ -101,11 +118,21 @@ def delete_user(id: int, connection: psycopg.Connection):
         """, (id,)).fetchone()
     return row
 
-def delete_user_session(session_id: str|None, connection: psycopg.Connection):
+def update_user_session(session_id: str|None, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
         row = cursor.execute("""
-            DELETE FROM user_sessions 
-            WHERE session_id = %s
+            UPDATE user_sessions 
+            SET deactivated_on = CURRENT_TIMESTAMP
+            WHERE session_id = %s AND deactivated_on IS NULL
             RETURNING *
         """, (session_id,)).fetchone()
+    return row
+
+def delete_user_role(user_id: int, role_id: int, connection: psycopg.Connection):
+    with connection.cursor() as cursor:
+        row = cursor.execute("""
+            DELETE FROM users_roles
+            WHERE user_id = %s AND role_id = %s
+            RETURNING *
+    """, (user_id, role_id)).fetchone()
     return row

@@ -7,6 +7,7 @@ from .schemas import (
     ErrorResponse,
     UserLogin,
     UserLogout,
+    UserRole
 )
 from . import user_service
 from .database import get_connection
@@ -15,20 +16,15 @@ import psycopg
 
 router =  APIRouter(prefix="/users")
 
-@router.get("/message")
-def get_message(value: str = Depends(user_service.get_message)):
-    return value
-
 @router.get("/", response_model=list[UserResponse])
-def get_users(connection: psycopg.Connection = Depends(get_connection)):
-    return user_service.get_users(connection)
+def get_users(
+    current_user = Depends(validate_user_permission), 
+    connection: psycopg.Connection = Depends(get_connection, scope="function")):
+    
+    return user_service.get_users(current_user, connection)
 
 @router.get("/auth/me", response_model=UserResponse, responses={401: {"model": ErrorResponse}})
 def check_active_session(current_user = Depends(validate_user_session)):
-    return current_user
-
-@router.get("/profile", response_model=UserResponse)
-def get_user_profile(current_user = Depends(validate_user_session)):
     return current_user
 
 @router.get("/{id}", response_model=UserResponse, responses={404: {"model": ErrorResponse}, 403: {"model": ErrorResponse}})
@@ -37,10 +33,10 @@ def get_user(
     current_user = Depends(validate_user_permission), 
     connection: psycopg.Connection = Depends(get_connection, scope="function")):
 
-    return user_service.get_user(id, connection, current_user)
+    return user_service.get_user(id, current_user, connection)
 
 @router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED, responses={409: {"model": ErrorResponse}})
-def post_user(user: NewUser, connection: psycopg.Connection = Depends(get_connection)):
+def register_user(user: NewUser, connection: psycopg.Connection = Depends(get_connection)):
     row = user_service.post_user(user, connection)
     return row
 
@@ -66,13 +62,32 @@ def user_logout(
     response.status_code = status.HTTP_204_NO_CONTENT
     return response
 
-@router.put("/{id}", response_model=UserResponse, responses={404: {"model": ErrorResponse}})
-def update_user(user: ExistingUser, id: int, connection: psycopg.Connection = Depends(get_connection)):
-    return user_service.update_user(user, id, connection)
+@router.patch("/admin/modifyuserrole", 
+              status_code=status.HTTP_200_OK, 
+              responses={403: {"model": ErrorResponse}, 404: {"model": ErrorResponse}, 422: {"model": ErrorResponse}, 409: {"model": ErrorResponse}})
+def modify_user_role(
+    user: UserRole,
+    current_user = Depends(validate_user_permission), 
+    connection: psycopg.Connection = Depends(get_connection, scope="function")):
+
+    return user_service.modify_user_role(user, current_user, connection)
+
+@router.put("/{id}", response_model=UserResponse, responses={403: {"model": ErrorResponse}, 404: {"model": ErrorResponse}})
+def update_user(
+    user: ExistingUser, 
+    id: int, 
+    current_user = Depends(validate_user_permission), 
+    connection: psycopg.Connection = Depends(get_connection, scope="function")):
+
+    return user_service.update_user(user, id, current_user, connection)
 
 @router.delete("/{id}", responses={404: {"model": ErrorResponse}, 422: {"model": ErrorResponse}})
-def delete_user(id: int, connection: psycopg.Connection = Depends(get_connection)):
-    row = user_service.delete_user(id, connection)
+def delete_user(
+    id: int, 
+    current_user = Depends(validate_user_permission), 
+    connection: psycopg.Connection = Depends(get_connection, scope="function")):
+
+    row = user_service.delete_user(id, current_user, connection)
     return row
 
 
