@@ -1,6 +1,6 @@
 from .database import get_connection
 from psycopg.rows import dict_row
-from .schemas import NewUser, ExistingUser, UserToCreate
+from .schemas import NewUser, ExistingUser, UserToCreate, UserStatus
 import psycopg
 import os
 from datetime import datetime
@@ -25,7 +25,9 @@ def get_active_session(session_id: str, connection: psycopg.Connection):
         row = cursor.execute("""
             SELECT user_id 
             FROM user_sessions
-            WHERE session_id = %s AND expiry_on > CURRENT_TIMESTAMP AND deactivated_on IS NULL
+            INNER JOIN users
+                ON user_sessions.user_id = users.id
+            WHERE session_id = %s AND expiry_on > CURRENT_TIMESTAMP AND deactivated_on IS NULL AND users.active = TRUE
         """, (session_id,)
         ).fetchone()
     return row
@@ -33,7 +35,7 @@ def get_active_session(session_id: str, connection: psycopg.Connection):
 def get_user_role(user_id: int, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
         rows = cursor.execute("""
-            SELECT roles.name 
+            SELECT roles.name AS name
             FROM roles 
             INNER JOIN users_roles
                 ON roles.id = users_roles.role_id
@@ -103,14 +105,24 @@ def update_user(user: ExistingUser, id: int, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
         row = cursor.execute("""
             UPDATE users
-            SET name = %s, age = %s, active = %s
+            SET name = %s, age = %s
             WHERE id = %s
             RETURNING *
-        """,(user.name, user.age, user.active, id)).fetchone()
+        """,(user.name, user.age, id)).fetchone()
+    return row
+
+def update_user_status(id: int, status: bool, connection: psycopg.Connection):
+    with connection.cursor(row_factory=dict_row) as cursor:
+        row = cursor.execute("""
+            UPDATE users
+            SET active = %s
+            WHERE id = %s
+            RETURNING *
+    """, (status, id)).fetchone()
     return row
 
 def delete_user(id: int, connection: psycopg.Connection):
-    with connection.cursor() as cursor:
+    with connection.cursor(row_factory=dict_row) as cursor:
         row = cursor.execute("""
             DELETE FROM users
             WHERE id = %s

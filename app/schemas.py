@@ -16,7 +16,6 @@ class UserToCreate(BaseModel):
 class ExistingUser(BaseModel):
     name: str = Field(min_length=2, max_length=50, pattern=r"^[\p{L}]+(?:[ '-][\p{L}]+)*$")
     age: int = Field(gt=0)
-    active: bool
 
 class UserResponse(BaseModel):
     id: int
@@ -28,6 +27,10 @@ class UserResponse(BaseModel):
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
+
+class UserStatus(BaseModel):
+    id: int
+    status: str= Field(pattern=r"^(reactivate|deactivate)$")
 
 class UserLogout(BaseModel):
     message: str

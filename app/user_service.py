@@ -2,7 +2,7 @@ from . import user_repository
 from .exceptions import (ActiveUserDeletionError, UserNotFoundError, UserEmailAlreadyExistsError, 
 InvalidEmailPasswordError, InvalidSessionError, UserPermissionDeniedError, UserRoleDoesNotExistError,
 UserRoleAlreadyExistsError, LastAdminRoleDeletionError, LastUserRoleDeletionError)
-from .schemas import NewUser, ExistingUser, UserToCreate, UserLogin, UserRole
+from .schemas import NewUser, ExistingUser, UserToCreate, UserLogin, UserRole, UserStatus
 from pwdlib import PasswordHash
 import psycopg
 import secrets
@@ -30,16 +30,27 @@ def get_user(id: int, current_user, connection: psycopg.Connection):
     
     raise UserPermissionDeniedError
 
-
 def delete_user(id: int, current_user, connection: psycopg.Connection):
     row = user_repository.get_user(id, connection)
     permissions = current_user["permissions"]
 
-    if row["active"] == False:
-        if "delete_users" in permissions:
-            return user_repository.delete_user(id, connection)
-        raise UserPermissionDeniedError
-    raise ActiveUserDeletionError
+    if "delete_users" in permissions:
+        if row:
+            user_id = row["id"]
+            roles = user_repository.get_user_role(user_id, connection)
+            if "admin" in [role["name"] for role in roles]:
+                count = user_repository.get_count_admin_role(connection)
+                if count["admin"] > 1:       
+                    if row["active"] == False:
+                        return user_repository.delete_user(id, connection)
+                    raise ActiveUserDeletionError
+                raise LastAdminRoleDeletionError
+            elif row["active"] == False:
+                return user_repository.delete_user(id, connection)
+            raise ActiveUserDeletionError
+        raise UserNotFoundError
+    raise UserPermissionDeniedError
+
 
 def update_user(user: ExistingUser, id: int, current_user, connection: psycopg.Connection):
     user_exists = user_repository.get_user(id, connection)
@@ -140,6 +151,25 @@ def modify_user_role(user: UserRole, current_user, connection: psycopg.Connectio
                         return {"message": "User role deleted"}
                     raise UserRoleDoesNotExistError
                 raise LastUserRoleDeletionError
+    raise UserPermissionDeniedError
+
+def modify_user_status(user: UserStatus, current_user, connection: psycopg.Connection):
+    
+    permissions = current_user["permissions"]
+
+    if "deactivate_users" in permissions:
+        user_to_modify = user.id
+        row = user_repository.get_user(user_to_modify, connection)
+        if not row:
+            raise UserNotFoundError
+        
+        if user.status == "reactivate":
+            status = True
+        elif user.status == "deactivate":
+            status = False
+           
+        return user_repository.update_user_status(user_to_modify, status, connection)
+    
     raise UserPermissionDeniedError
     
 def check_active_session(session_id: str|None, connection: psycopg.Connection):

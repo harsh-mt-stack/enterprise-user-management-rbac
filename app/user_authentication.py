@@ -10,7 +10,6 @@ def validate_user_session(
         connection: psycopg.Connection = Depends(get_connection, scope="function")):
     
     return user_service.check_active_session(session_id, connection)
-   
     
 def validate_user_permission(
         current_user = Depends(validate_user_session), 
@@ -18,11 +17,11 @@ def validate_user_permission(
 
     user_id = current_user["id"]
     rows = user_repository.get_user_permissions(user_id, connection)
-    user_permissions = []
-    user_roles = []
+    user_permissions = set()
+    user_roles = set()
     for row in rows:
-        user_permissions.append(row["permissions"])
-        user_roles.append(row["roles"])
+        user_permissions.add(row["permissions"])
+        user_roles.add(row["roles"])
 
     return {"user_id": user_id, "roles": user_roles, "permissions": user_permissions}
 
