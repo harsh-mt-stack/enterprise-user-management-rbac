@@ -182,4 +182,3 @@ def check_active_session(session_id: str|None, connection: psycopg.Connection):
 
 
 
-
