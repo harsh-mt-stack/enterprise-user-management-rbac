@@ -108,7 +108,7 @@ export const api = {
     request<{ message?: string }>('/auth/login', { method: 'POST', body: payload }),
   logout: () => request<{ message?: string }>('/auth/logout', { method: 'POST' }),
   getMe: () => request<AuthUser>('/auth/me', { method: 'GET' }),
-  listUsers: () => request<User[]>('/', { method: 'GET' }),
+listUsers: (active?: boolean) => request<User[]>(active === undefined ? '/' : `/?active=${active}`, { method: 'GET' }),  
   getUser: (id: number) => request<User>(`/${id}`, { method: 'GET' }),
   updateUser: (id: number, payload: UpdateUserRequest) =>
     request<User>(`/${id}`, { method: 'PUT', body: payload }),

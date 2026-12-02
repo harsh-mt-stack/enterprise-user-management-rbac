@@ -1,5 +1,5 @@
 from app import user_repository
-from app.database import get_connection
+from app.database import get_connection, create_connection
 from dotenv import load_dotenv
 import os
 from app.schemas import UserToCreate, ExistingUser
@@ -31,7 +31,7 @@ def create_test_entries(initiate_connection):
             VALUES(%s,%s,%s,%s)
         """, (["Harsh", 36, "abc@gmail.com", "something"],["Daniela", 37, "bcd@gmail.com", "something"],
                 ["Dada", 41, "cde@gmail.com", "something"]))
-
+            
         rows = cursor.execute("SELECT * FROM users").fetchall()
     return rows
 
@@ -88,8 +88,8 @@ def test_retrieve_all_users(initiate_connection):
         """, (["Harsh", 36, "abc@gmail.com", "something"],["Daniela", 37, "bcd@gmail.com", "something"],
               ["Dada", 41, "cde@gmail.com", "something"]))
         
-    rows = user_repository.get_users(initiate_connection)
-
+    rows = user_repository.get_users(initiate_connection, True)
+    
     assert rows[0]["name"] == "Harsh"
     assert rows[0]["age"] == 36
     assert rows[0]["email"] == "abc@gmail.com"    
@@ -175,13 +175,26 @@ def test_get_user_permissions(create_test_entries ,initiate_connection):
     assert "view_own_profile" in permissions
     assert "update_own_profile" in permissions
 
+def test_get_users(create_test_entries, initiate_connection):
 
+    rows = create_test_entries
+    user_id_h = next((user["id"] for user in rows if user["name"] == "Harsh"), None)
+    user_id_d = next((user["id"] for user in rows if user["name"] == "Daniela"), None)
+    user_id_da = next((user["id"] for user in rows if user["name"] == "Dada"), None)      
 
+    with initiate_connection.cursor() as cursor:
+        cursor.executemany("""
+            INSERT INTO users_roles(user_id, role_id)
+            VALUES(%s,%s)
+        """, ((user_id_h,1), (user_id_h,3), (user_id_d,1), (user_id_da,1), (user_id_da,2))
+        )
 
-
-
-
-
-
-
+    rows = user_repository.get_users(initiate_connection, True)
+    assert len(rows) == 5 
+    user_h = [user for user in rows if user["name"] == "Harsh"]
+    assert {user["role"] for user in user_h} == {"admin", "user"} 
+    user_d = [user for user in rows if user["name"] == "Daniela"]
+    assert user_d[0]["role"] == "user"
+    user_da = [user for user in rows if user["name"] == "Dada"]
+    assert {user["role"] for user in user_da} == {"user", "support_agent"} 
 

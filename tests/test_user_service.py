@@ -404,3 +404,20 @@ def test_reactivate_user(admin_user, get_existing_user):
         assert row["name"] == "Ankit Saxena"
         mock_get_user.assert_called_once_with(29, None)
         mock_update_user_status.assert_called_once_with(29, True, None)  
+
+def test_get_users(support_agent_user):
+    with (
+        patch("app.user_repository.get_users") as mock_get_users
+    ):
+        mock_get_users.return_value = [
+            {"user_id": 27, "name": "harsh", "age": 36, "email": "harsh30122@gmail.com", "active": True, "role": "user"},
+            {"user_id": 27, "name": "harsh", "age": 36, "email": "harsh30122@gmail.com", "active": True, "role": "admin"},
+            {"user_id": 30, "name": "dudu", "age": 36, "email": "dudu@gmail.com", "active": True, "role": "support_agent"}
+        ]
+
+        rows = user_service.get_users(support_agent_user, None, True)
+
+        user_27 = [user for user in rows if user["id"] == 27]
+        assert user_27[0]["roles"] == ["user", "admin"]
+        assert user_27[0]["id"] == 27
+        assert len(user_27) == 1

@@ -30,6 +30,19 @@ def get_user(id: int, current_user, connection: psycopg.Connection):
     
     raise UserPermissionDeniedError
 
+def get_user_roles(id: int, current_user, connection: psycopg.Connection):
+    permissions = current_user["permissions"]
+
+    if "view_all_users_profile" in permissions:
+        roles = []
+        rows = user_repository.get_user_role(id, connection)
+        if rows:
+            for row in rows:
+                roles.append(row["name"])
+            return {"id": id, "roles": roles}
+        raise UserNotFoundError
+    raise UserPermissionDeniedError
+
 def delete_user(id: int, current_user, connection: psycopg.Connection):
     row = user_repository.get_user(id, connection)
     permissions = current_user["permissions"]
@@ -69,13 +82,37 @@ def update_user(user: ExistingUser, id: int, current_user, connection: psycopg.C
             return user_repository.update_user(user, id, connection)
     raise UserPermissionDeniedError
 
-
+'''
 def get_users(current_user, connection: psycopg.Connection):
 
     permissions = current_user["permissions"]
 
     if "view_all_users_profile" in permissions:
         return user_repository.get_users(connection)
+    raise UserPermissionDeniedError
+'''
+
+def get_users(current_user, connection: psycopg.Connection, active: bool|None = None):
+    permissions = current_user["permissions"]
+
+    if "view_all_users_profile" in permissions:
+        rows = user_repository.get_users(connection, active)
+        users = []
+        if rows:
+            for row in rows:
+                found = False
+                roles = []
+                roles.append(row["role"])
+                user = {}
+                user.update({"id": row["user_id"], "name": row["name"], "age": row["age"], "email": row["email"], 
+                        "active": row["active"], "roles": roles})
+                for u in users:
+                    if u["id"] == user["id"]:
+                        u["roles"].extend(user["roles"])
+                        found = True
+                if not found:
+                    users.append(user)
+        return users
     raise UserPermissionDeniedError
 
 def post_user(user: NewUser, connection: psycopg.Connection):
@@ -178,7 +215,6 @@ def check_active_session(session_id: str|None, connection: psycopg.Connection):
         user_id = row["user_id"]
         return user_repository.get_user(user_id, connection)
     raise InvalidSessionError
-    
 
 
 

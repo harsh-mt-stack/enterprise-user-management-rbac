@@ -9,10 +9,25 @@ def get_user(id: int, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
         row = cursor.execute("SELECT * FROM users WHERE id = %s",(id,)).fetchone()
     return row
-
+'''
 def get_users(connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
         rows = cursor.execute("SELECT id, name, age, email, active FROM users").fetchall()
+    return rows
+'''
+
+def get_users(connection: psycopg.Connection, active: bool|None=None):
+    with connection.cursor(row_factory=dict_row) as cursor:
+        rows = cursor.execute("""
+            SELECT users.id AS user_id, users.name AS name, users.age AS age, users.email AS email, 
+            users.active AS active, roles.name AS role
+            FROM users
+            LEFT JOIN users_roles
+                ON users_roles.user_id = users.id
+            LEFT JOIN roles
+                ON users_roles.role_id = roles.id
+            WHERE (%s::boolean IS NULL or users.active = %s)
+        """, (active,active)).fetchall()
     return rows
 
 def get_user_login(email: str, connection: psycopg.Connection):

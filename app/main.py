@@ -4,8 +4,17 @@ from .users import router
 from .exceptions import (UserNotFoundError, ActiveUserDeletionError, UserEmailAlreadyExistsError, 
     InvalidEmailPasswordError, InvalidSessionError, UserPermissionDeniedError, UserRoleAlreadyExistsError,
     UserRoleDoesNotExistError, LastAdminRoleDeletionError, LastUserRoleDeletionError)
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.exception_handler(Exception)
 def general_exception_handler(request: Request, exc: Exception):

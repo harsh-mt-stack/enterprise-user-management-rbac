@@ -185,11 +185,6 @@ function SidebarContent({
           </NavLink>
         ))}
       </nav>
-      <div className="border-t border-slate-100 p-3">
-        <p className="px-3 py-2 text-xs text-slate-400">
-          Demo mode — placeholder data
-        </p>
-      </div>
     </div>
   );
 }

@@ -24,6 +24,22 @@ class UserResponse(BaseModel):
     email: str
     active: bool
 
+class ActiveUsersInfo(BaseModel):
+    id: int
+    name: str
+    age: int
+    email: str
+    active: bool
+    roles: list[str]
+
+class AuthUser(UserResponse):
+    roles: list[str]
+    permissions: list[str]
+
+class UserRoleInfo(BaseModel):
+    id: int
+    roles: list[str]
+
 class UserLogin(BaseModel):
     email: EmailStr
     password: str

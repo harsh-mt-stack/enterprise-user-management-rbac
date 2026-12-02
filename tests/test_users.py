@@ -55,7 +55,7 @@ def test_override_validate_user_session(authenticated_client):
     response = authenticated_client.get("/users/auth/me")
     assert response.status_code == 200
 
-
+'''
 def test_get_users(authorized_client):
 
     response = authorized_client.get("/users/")
@@ -64,6 +64,7 @@ def test_get_users(authorized_client):
     assert len(contents) >= 1
     assert isinstance(contents, list)
     assert any(user["id"] == 27 and user["name"] == "Harsh Saxena" for user in contents)
+'''
 
 def test_get_user_id(authorized_client):
 
@@ -197,3 +198,29 @@ def test_delete_user(authorized_client):
         mock_get_count_admin_role.assert_not_called()
         mock_delete_user.assert_not_called() 
 
+def test_get_users(authorized_client):
+    app.dependency_overrides[get_connection] = override_get_connection
+    with (
+        patch("app.user_service.user_repository.get_users") as mock_get_users
+    ):
+        mock_get_users.return_value = [
+            {"user_id": 27, "name": "harsh", "age": 36, "email": "harsh30122@gmail.com", "active": True, "role": "user"},
+            {"user_id": 27, "name": "harsh", "age": 36, "email": "harsh30122@gmail.com", "active": True, "role": "admin"},
+            {"user_id": 30, "name": "dudu", "age": 36, "email": "dudu@gmail.com", "active": True, "role": "support_agent"}
+        ]
+
+        try:
+            response = authorized_client.get("/users/?active=true")
+        finally:
+            app.dependency_overrides.pop(get_connection, None)
+
+    contents = response.json()
+    print(contents)
+    assert len(contents) == 2
+    assert response.status_code == 200
+    assert isinstance(contents, list)
+
+    user_27 = next(user for user in contents if user["id"] == 27)
+    assert user_27["roles"] == ["user", "admin"]
+    assert user_27["id"] == 27
+    assert user_27["name"] == "harsh"

@@ -18,7 +18,7 @@ import {
 
 // Toggle this to false once the FastAPI backend is connected. Until then the
 // app uses isolated placeholder data so the entire UI can be exercised.
-const USE_PLACEHOLDERS = true;
+const USE_PLACEHOLDERS = false;
 
 type InitState = 'loading' | 'unauthenticated' | 'error';
 
@@ -33,7 +33,7 @@ interface AuthContextValue {
   refreshUser: () => Promise<void>;
   hasPermission: (perm: Permission) => boolean;
   // Placeholder-aware data accessors (no-op when USE_PLACEHOLDERS is false)
-  listUsers: () => Promise<User[]>;
+  listUsers: (active?: boolean) => Promise<User[]>;  
   getUserRoles: (id: number) => Promise<UserRolesResponse>;
   updateUserRolesCache: (id: number, roles: Role[]) => void;
 }
@@ -137,9 +137,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
-  const listUsers = useCallback(async (): Promise<User[]> => {
+  const listUsers = useCallback(async (active?: boolean): Promise<User[]> => {
     if (USE_PLACEHOLDERS) return PLACEHOLDER_USERS;
-    return api.listUsers();
+    return api.listUsers(active);
   }, []);
 
   const getUserRoles = useCallback(async (id: number): Promise<UserRolesResponse> => {

@@ -8,25 +8,36 @@ from .schemas import (
     UserLogin,
     UserLogout,
     UserRole,
-    UserStatus
+    UserStatus,
+    AuthUser,
+    UserRoleInfo,
+    ActiveUsersInfo
 )
 from . import user_service
-from .database import get_connection
+from .database import get_connection, create_connection
 from .user_authentication import validate_user_session, validate_user_permission
 import psycopg
 
 router =  APIRouter(prefix="/users")
-
+'''
 @router.get("/", response_model=list[UserResponse], responses = {401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}})
 def get_users(
     current_user = Depends(validate_user_permission), 
     connection: psycopg.Connection = Depends(get_connection, scope="function")):
     
     return user_service.get_users(current_user, connection)
+'''
 
-@router.get("/auth/me", response_model=UserResponse, responses={401: {"model": ErrorResponse}})
-def check_active_session(current_user = Depends(validate_user_session)):
-    return current_user
+@router.get("/", response_model=list[ActiveUsersInfo])
+def get_users(active: bool|None = None, current_user=Depends(validate_user_permission), connection=Depends(get_connection, scope="function")):
+    return user_service.get_users(current_user, connection, active)
+
+@router.get("/auth/me", response_model=AuthUser, responses={401: {"model": ErrorResponse}})
+def check_active_session(authenticated_user = Depends(validate_user_session), authorized_user = Depends(validate_user_permission)):
+    
+    return {"id": authenticated_user["id"], "name": authenticated_user["name"], "age": authenticated_user["age"], 
+            "email": authenticated_user["email"], "active": authenticated_user["active"], "roles": authorized_user["roles"], 
+            "permissions": authorized_user["permissions"]}
 
 @router.get(
         "/{id}", 
@@ -38,6 +49,10 @@ def get_user(
     connection: psycopg.Connection = Depends(get_connection, scope="function")):
 
     return user_service.get_user(id, current_user, connection)
+
+@router.get("/{id}/roles", response_model= UserRoleInfo, responses= {403: {"model": ErrorResponse}, 404: {"model": ErrorResponse}})
+def get_user_roles(id: int, current_user = Depends(validate_user_permission), connection=Depends(get_connection, scope="function")):
+    return user_service.get_user_roles(id, current_user, connection)
 
 @router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED, responses={409: {"model": ErrorResponse}})
 def register_user(user: NewUser, connection: psycopg.Connection = Depends(get_connection)):

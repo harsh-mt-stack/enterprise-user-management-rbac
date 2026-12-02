@@ -19,12 +19,14 @@ export function UserDirectoryPage() {
   const [users, setUsers] = useState<User[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
 
   const load = async () => {
     setError(null);
     setUsers(null);
     try {
-      const data = await listUsers();
+      const active = statusFilter === 'all' ? undefined : statusFilter === 'active';
+      const data = await listUsers(active);      
       setUsers(data);
     } catch (err) {
       setError(friendlyError(err));
@@ -34,7 +36,7 @@ export function UserDirectoryPage() {
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [statusFilter]);
 
   const filtered = useMemo(() => {
     if (!users) return [];
@@ -70,6 +72,18 @@ export function UserDirectoryPage() {
               aria-label="Search users"
             />
           </div>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+            aria-label="Filter users by status"
+            className="input"
+          >
+            <option value="all">All users</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+
           <p className="text-xs text-slate-400">
             {users ? `${filtered.length} of ${users.length} users` : 'Loading…'}
           </p>
