@@ -4,9 +4,8 @@ from app.exceptions import (
     ActiveUserDeletionError, LastAdminRoleDeletionError, UserNotFoundError, UserPermissionDeniedError,
     UserEmailAlreadyExistsError, InvalidEmailPasswordError, InvalidSessionError, UserRoleAlreadyExistsError)
 import pytest
-from app.schemas import NewUser, UserToCreate, ExistingUser, UserLogin, UserRole, UserStatus
+from app.schemas import NewUser, ExistingUser, UserLogin, UserRole, UserStatus
 import psycopg
-from pwdlib import PasswordHash
 
 def test_delete_non_active_admin_user():
 

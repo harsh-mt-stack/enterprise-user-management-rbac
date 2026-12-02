@@ -3,7 +3,6 @@ from . import user_service
 from . import user_repository
 from fastapi import Depends, Cookie
 from .database import get_connection
-from .exceptions import InvalidSessionError
 
 def validate_user_session(
         session_id: str|None = Cookie(default=None), 

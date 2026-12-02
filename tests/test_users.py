@@ -2,9 +2,8 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.user_authentication import validate_user_session, validate_user_permission, get_connection
 import pytest
-from unittest.mock import Mock, patch
-from app import user_service
-from app.exceptions import ActiveUserDeletionError, LastAdminRoleDeletionError, UserEmailAlreadyExistsError
+from unittest.mock import patch
+from app.exceptions import UserEmailAlreadyExistsError
 
 @pytest.fixture(scope="module")
 def initialize_client():

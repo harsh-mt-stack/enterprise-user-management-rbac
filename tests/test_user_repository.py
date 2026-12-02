@@ -3,7 +3,6 @@ from app.database import get_connection, create_connection
 from dotenv import load_dotenv
 import os
 from app.schemas import UserToCreate, ExistingUser
-from pwdlib import PasswordHash
 import psycopg
 from psycopg.rows import dict_row
 import pytest

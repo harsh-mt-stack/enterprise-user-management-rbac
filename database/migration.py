@@ -1,18 +1,22 @@
 from app.database import get_connection
-from psycopg.rows import dict_row
 from dotenv import load_dotenv
 import os
 
 load_dotenv("./.env")
 
+db_name = os.getenv("DB_NAME")
 test_db_name = os.getenv("TEST_DB_NAME")
 
 def main():
-    ...
+    create_schema(db_name)
+    initiate_database(db_name)
+    if test_db_name and test_db_name != db_name:
+        create_schema(test_db_name)
+        initiate_database(test_db_name)
 
 
-def create_schema():
-    generator = get_connection(test_db_name)
+def create_schema(database_name):
+    generator = get_connection(database_name)
     connection = next(generator)
 
     try:
@@ -29,15 +33,13 @@ def create_schema():
         except StopIteration:
             pass
 
-def initiate_database():
-    generator = get_connection(test_db_name)
+def initiate_database(database_name):
+    generator = get_connection(database_name)
     connection = next(generator)
 
     values = [(1,1),(1,3),(2,1),(2,2),(2,3),(2,4),(3,1),(3,2),(3,3),(3,4),(3,5),(3,6),(3,7)]
 
     permission_values = ["view_own_profile", "view_all_users_profile", "update_own_profile", "update_user_info", "delete_users", "deactivate_users", "modify_user_roles"]
-    placeholders = ",".join("(%s)" for _ in permission_values)
-
     roles = ["user", "support_agent", "admin"]
 
     try: 
@@ -45,16 +47,19 @@ def initiate_database():
             cursor.executemany("""
                 INSERT INTO permissions(name)
                 VALUES(%s)
+                ON CONFLICT (name) DO NOTHING
             """, ((permission,) for permission in permission_values))
 
             cursor.executemany("""
                 INSERT INTO roles(name)
                 VALUES(%s)
+                ON CONFLICT (name) DO NOTHING
             """, ((role,) for role in roles))
 
             cursor.executemany("""
                 INSERT INTO roles_permissions(role_id, permission_id)
                 VALUES(%s,%s)
+                ON CONFLICT (role_id, permission_id) DO NOTHING
             """, (value for value in values))
     except Exception as exc:
             generator.throw(exc)
@@ -67,30 +72,3 @@ def initiate_database():
 
 if __name__ == "__main__":
     main()
-
-'''
-# INSERTING PERMISSIONS IN THE PERMISSIONS TABLE
-
-values = ["view_own_profile", "view_all_users_profile", "update_own_profile", "update_user_info", "delete_users", "deactivate_users"]
-placeholders = ",".join("(%s)" for _ in values)
-
-# INSERTING ROLES AND THEIR ASSOCIATED PERMISSIONS
-
-values = [(1,1),(1,3),(2,1),(2,2),(2,3),(2,4),(3,1),(3,2),(3,3),(3,4),(3,5),(3,6),(3,7)]
-
-cursor.executemany("""
-    INSERT INTO roles_permissions(role_id, permission_id)
-    VALUES(%s,%s)
-""", (value for value in values))
-
-# INSERTING ROLES FOR THE EXISTING USERS
-
-with connection.cursor(row_factory=dict_row) as cursor:
-    rows = cursor.execute("SELECT id FROM users").fetchall()
-    placeholders = ",".join("(%s,1)" for _ in rows)
-    cursor.execute(f"""
-        INSERT INTO users_roles(user_id, role_id)
-        VALUES {placeholders}
-    """, tuple(row["id"] for row in rows))
-    
-'''

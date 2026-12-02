@@ -2,19 +2,11 @@ from .database import get_connection
 from psycopg.rows import dict_row
 from .schemas import NewUser, ExistingUser, UserToCreate, UserStatus
 import psycopg
-import os
-from datetime import datetime
 
 def get_user(id: int, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
         row = cursor.execute("SELECT * FROM users WHERE id = %s",(id,)).fetchone()
     return row
-'''
-def get_users(connection: psycopg.Connection):
-    with connection.cursor(row_factory=dict_row) as cursor:
-        rows = cursor.execute("SELECT id, name, age, email, active FROM users").fetchall()
-    return rows
-'''
 
 def get_users(connection: psycopg.Connection, active: bool|None=None):
     with connection.cursor(row_factory=dict_row) as cursor:

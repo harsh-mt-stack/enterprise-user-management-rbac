@@ -1,4 +1,4 @@
-from fastapi import HTTPException, APIRouter, Depends, Response, Cookie, status
+from fastapi import APIRouter, Depends, Response, Cookie, status
 from .schemas import (
     ExistingUser,
     NewUser,
@@ -14,19 +14,11 @@ from .schemas import (
     ActiveUsersInfo
 )
 from . import user_service
-from .database import get_connection, create_connection
+from .database import get_connection
 from .user_authentication import validate_user_session, validate_user_permission
 import psycopg
 
 router =  APIRouter(prefix="/users")
-'''
-@router.get("/", response_model=list[UserResponse], responses = {401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}})
-def get_users(
-    current_user = Depends(validate_user_permission), 
-    connection: psycopg.Connection = Depends(get_connection, scope="function")):
-    
-    return user_service.get_users(current_user, connection)
-'''
 
 @router.get("/", response_model=list[ActiveUsersInfo])
 def get_users(active: bool|None = None, current_user=Depends(validate_user_permission), connection=Depends(get_connection, scope="function")):

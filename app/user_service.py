@@ -6,7 +6,6 @@ from .schemas import NewUser, ExistingUser, UserToCreate, UserLogin, UserRole, U
 from pwdlib import PasswordHash
 import psycopg
 import secrets
-from fastapi import HTTPException
 
 password_hash = PasswordHash.recommended()
 
@@ -81,16 +80,6 @@ def update_user(user: ExistingUser, id: int, current_user, connection: psycopg.C
         if "update_user_info" in permissions:
             return user_repository.update_user(user, id, connection)
     raise UserPermissionDeniedError
-
-'''
-def get_users(current_user, connection: psycopg.Connection):
-
-    permissions = current_user["permissions"]
-
-    if "view_all_users_profile" in permissions:
-        return user_repository.get_users(connection)
-    raise UserPermissionDeniedError
-'''
 
 def get_users(current_user, connection: psycopg.Connection, active: bool|None = None):
     permissions = current_user["permissions"]
