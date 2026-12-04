@@ -17,6 +17,10 @@ from . import user_service
 from .database import get_connection
 from .user_authentication import validate_user_session, validate_user_permission
 import psycopg
+import os
+
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
+COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax")
 
 router =  APIRouter(prefix="/users")
 
@@ -59,7 +63,7 @@ def authenticate_user_login(
 
     row = user_service.authenticate_user_login(user, connection)
     session_id = row["session_id"]
-    response.set_cookie(key="session_id",value=session_id, httponly=True, samesite="lax", secure=False, max_age=2592000)
+    response.set_cookie(key="session_id",value=session_id, httponly=True, samesite=COOKIE_SAMESITE, secure=COOKIE_SECURE, max_age=2592000)
     return row
 
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -68,7 +72,12 @@ def user_logout(
     session_id: str|None = Cookie(default=None), 
     connection: psycopg.Connection = Depends(get_connection, scope="function")):
     
-    response.delete_cookie(key="session_id")
+    response.delete_cookie(
+        key="session_id",
+        httponly=True,
+        samesite=COOKIE_SAMESITE,
+        secure=COOKIE_SECURE,
+    )
     user_service.user_logout(session_id, connection)
     response.status_code = status.HTTP_204_NO_CONTENT
     return response
