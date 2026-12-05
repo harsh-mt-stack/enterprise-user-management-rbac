@@ -27,3 +27,6 @@ class LastAdminRoleDeletionError(Exception):
 
 class LastUserRoleDeletionError(Exception):
     pass
+
+class LastAdminDeactivationError(Exception):
+    pass

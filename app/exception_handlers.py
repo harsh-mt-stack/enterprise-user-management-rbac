@@ -1,6 +1,6 @@
 from .exceptions import (UserNotFoundError, ActiveUserDeletionError, UserEmailAlreadyExistsError, 
     InvalidEmailPasswordError, InvalidSessionError, UserPermissionDeniedError, UserRoleAlreadyExistsError,
-    UserRoleDoesNotExistError, LastAdminRoleDeletionError, LastUserRoleDeletionError)
+    UserRoleDoesNotExistError, LastAdminRoleDeletionError, LastUserRoleDeletionError, LastAdminDeactivationError)
 from fastapi.responses import JSONResponse
 from fastapi import FastAPI, Request
 
@@ -16,6 +16,7 @@ def register_exception_handlers(app: FastAPI):
     app.add_exception_handler(UserRoleDoesNotExistError, user_role_does_not_exist_error)
     app.add_exception_handler(LastAdminRoleDeletionError, last_admin_role_deletion_error)
     app.add_exception_handler(LastUserRoleDeletionError, last_user_role_deletion_error)
+    app.add_exception_handler(LastAdminDeactivationError, last_admin_deactivation_error)
 
 
 def general_exception_handler(request: Request, exc: Exception):
@@ -135,6 +136,17 @@ def last_user_role_deletion_error(request: Request, exc: LastUserRoleDeletionErr
             "error":{
                 "code": "LAST_USER_ROLE_DELETION",
                 "message": "Last remaining user role cannot be deleted"
+            }
+        }
+    )
+
+def last_admin_deactivation_error(request: Request, exc: LastAdminDeactivationError):
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error":{
+                "code": "LAST_ADMIN_DEACTIVATION_ERROR",
+                "message": "Last remaining admin cannot be deactivated"
             }
         }
     )

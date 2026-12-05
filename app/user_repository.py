@@ -67,14 +67,17 @@ def get_user_permissions(user_id: int, connection: psycopg.Connection):
 
 def get_count_admin_role(connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:
-        rows = cursor.execute("""
+        row = cursor.execute("""
         SELECT COUNT(*) AS admin 
         FROM users_roles
         INNER JOIN roles
             ON users_roles.role_id = roles.id 
-        WHERE roles.name = 'admin'
+        INNER JOIN users
+            ON users.id = users_roles.user_id
+        WHERE roles.name = 'admin'  
+            AND users.active = TRUE
         """).fetchone()
-    return rows
+    return row
 
 def get_role_id(role: str, connection: psycopg.Connection):
     with connection.cursor(row_factory=dict_row) as cursor:

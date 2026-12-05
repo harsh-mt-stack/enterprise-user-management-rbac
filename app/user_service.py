@@ -1,7 +1,7 @@
 from . import user_repository
 from .exceptions import (ActiveUserDeletionError, UserNotFoundError, UserEmailAlreadyExistsError, 
 InvalidEmailPasswordError, InvalidSessionError, UserPermissionDeniedError, UserRoleDoesNotExistError,
-UserRoleAlreadyExistsError, LastAdminRoleDeletionError, LastUserRoleDeletionError)
+UserRoleAlreadyExistsError, LastAdminRoleDeletionError, LastUserRoleDeletionError, LastAdminDeactivationError)
 from .schemas import NewUser, ExistingUser, UserToCreate, UserLogin, UserRole, UserStatus
 from pwdlib import PasswordHash
 import psycopg
@@ -186,14 +186,20 @@ def modify_user_status(user: UserStatus, current_user, connection: psycopg.Conne
     if "deactivate_users" in permissions:
         user_to_modify = user.id
         row = user_repository.get_user(user_to_modify, connection)
+        
         if not row:
             raise UserNotFoundError
-        
+
         if user.status == "reactivate":
             status = True
         elif user.status == "deactivate":
-            status = False
-           
+            if "admin" in user_repository.get_user_role(user_to_modify, connection):
+                role_count = user_repository.get_count_admin_role(connection)
+                if role_count["admin"] > 1:
+                    status = False
+                else:
+                    raise LastAdminDeactivationError
+            status = False           
         return user_repository.update_user_status(user_to_modify, status, connection)
     
     raise UserPermissionDeniedError
