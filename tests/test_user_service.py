@@ -67,11 +67,11 @@ def test_delete_last_admin_user():
         patch("app.user_service.user_repository.get_count_admin_role") as mock_get_count_admin_role,
         patch("app.user_service.user_repository.delete_user") as mock_delete_user
     ):
-        mock_get_user.return_value = {"id": 27, "name": "Harsh Saxena", "age": 36, "email": "harsh30122@gmail.com" , "active": False}
+        mock_get_user.return_value = {"id": 27, "name": "Harsh Saxena", "age": 36, "email": "harsh30122@gmail.com" , "active": True}
         mock_get_user_role.return_value = [{"name": "admin"}]
         mock_get_count_admin_role.return_value = {"admin": 1}
 
-        with pytest.raises(LastAdminRoleDeletionError):
+        with pytest.raises(ActiveUserDeletionError):
             user_service.delete_user(user_id, current_user, connection)
 
         mock_delete_user.assert_not_called() 

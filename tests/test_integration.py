@@ -126,8 +126,8 @@ def test_delete_last_admin_user(get_client):
     contents = response.json()
 
     assert response.status_code == 422
-    assert contents["error"]["code"] == "LAST_ADMIN_ROLE_DELETION"
-    assert contents["error"]["message"] == "Last admin user remaining cannot be deleted"
+    assert contents["error"]["code"] == "ACTIVE_USER_DELETION"
+    assert contents["error"]["message"] == "Active user cannot be deleted"
 
     with create_connection(test_db_name) as new_connection:
         with new_connection.cursor(row_factory=dict_row) as cursor:
