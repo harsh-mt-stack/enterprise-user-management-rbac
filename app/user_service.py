@@ -52,7 +52,7 @@ def delete_user(id: int, current_user, connection: psycopg.Connection):
             roles = user_repository.get_user_role(user_id, connection)
             if "admin" in [role["name"] for role in roles]:
                 count = user_repository.get_count_admin_role(connection)
-                if count["admin"] > 1:       
+                if count["admin"] >= 1:       
                     if row["active"] == False:
                         return user_repository.delete_user(id, connection)
                     raise ActiveUserDeletionError
@@ -193,7 +193,8 @@ def modify_user_status(user: UserStatus, current_user, connection: psycopg.Conne
         if user.status == "reactivate":
             status = True
         elif user.status == "deactivate":
-            if "admin" in user_repository.get_user_role(user_to_modify, connection):
+            user_roles = user_repository.get_user_role(user_to_modify, connection)
+            if "admin" in [role["name"] for role in user_roles]:
                 role_count = user_repository.get_count_admin_role(connection)
                 if role_count["admin"] > 1:
                     status = False
@@ -201,7 +202,6 @@ def modify_user_status(user: UserStatus, current_user, connection: psycopg.Conne
                     raise LastAdminDeactivationError
             status = False           
         return user_repository.update_user_status(user_to_modify, status, connection)
-    
     raise UserPermissionDeniedError
     
 def check_active_session(session_id: str|None, connection: psycopg.Connection):
