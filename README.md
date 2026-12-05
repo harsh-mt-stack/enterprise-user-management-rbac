@@ -28,7 +28,7 @@ Use the pre-configured accounts below to verify role boundaries, UI visibility, 
 
 Roles (`user`, `support_agent`, `admin`) are decoupled from atomic permissions (`view_own_profile`, `modify_user_roles`, etc.) via a normalized many-to-many relational model and seeded idempotently via `database/migration.py`:
 
-| Permission | `user` (ID 1) | `support_agent` (ID 2) | `admin` (ID 3) | Functional Description | 
+| Permission | `user` | `support_agent` | `admin` | Functional Description | 
 | ----- | ----- | ----- | ----- | ----- | 
 | `view_own_profile` | Yes | Yes | Yes | Retrieve authenticated user's own record (`GET /users/{id}`) | 
 | `update_own_profile` | Yes | Yes | Yes | Modify authenticated user's own `name` and `age` (`PUT /users/{id}`) | 
